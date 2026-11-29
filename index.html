@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>happy birthday bon iu</title>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      font-family: 'Quicksand', sans-serif;
+    }
+
+    #puzzle-screen {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 30;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    #puzzle-screen.fade-out {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.03);
+    }
+
+    .puzzle-card {
+      width: 268px;
+      max-width: 82vw;
+      background: #ffeef4;
+      border: 1.5px solid #ffd2e2;
+      border-radius: 22px;
+      padding: 12px 12px 14px;
+      box-shadow: 0 10px 28px rgba(244, 114, 155, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .puzzle-header {
+      font-family: 'Dancing Script', cursive;
+      font-size: 23px;
+      font-weight: 700;
+      color: #e63973;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.1;
+    }
+
+    .puzzle-header span.heart {
+      color: #ff4d79;
+      font-size: 16px;
+    }
+
+    .puzzle-hint {
+      font-size: 11px;
+      color: #9d4b6c;
+      text-align: center;
+    }
+
+    .puzzle-grid-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #ffd8e6;
+      border: 1.5px solid #ffc2d8;
+    }
+
+    .puzzle-tile {
+      position: absolute;
+      width: 33.3333%;
+      height: 33.3333%;
+      background-size: 300% 300%;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.15s ease,
+                  transform 0.15s ease;
+      z-index: 2;
+    }
+
+    .puzzle-tile.selected {
+      z-index: 4;
+      transform: scale(0.95);
+      box-shadow: inset 0 0 0 2.5px #ff2e63, 0 4px 12px rgba(255, 46, 99, 0.35);
+    }
+
+    .puzzle-complete-photo {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      z-index: 5;
+    }
+
+    .puzzle-complete-photo.show {
+      opacity: 1;
+    }
+
+    #garden-screen {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    #heart-tree-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .letter-card {
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      width: 185px;
+      max-width: 46vw;
+      height: 290px;
+      max-height: 56vh;
+      background: #fff9fb;
+      border: 2px solid #ffb8cf;
+      border-radius: 18px;
+      box-shadow: 0 10px 26px rgba(255, 120, 160, 0.16);
+      padding: 12px 12px 44px;
+      z-index: 6;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-10px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .letter-card.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .letter-badge {
+      align-self: center;
+      background: #ffe3ec;
+      border: 1px solid #ffa8c5;
+      color: #d6285a;
+      font-family: 'Dancing Script', cursive;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      white-space: nowrap;
+    }
+
+    .letter-lines {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 11px;
+      line-height: 20px;
+      color: #3f3f46;
+      padding-right: 3px;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 19px,
+        #ffe4ed 19px,
+        #ffe4ed 20px
+      );
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .letter-lines::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .letter-lines::-webkit-scrollbar-thumb {
+      background: #ffadc8;
+      border-radius: 4px;
+    }
+
+    .typing-caret {
+      display: inline-block;
+      width: 1.5px;
+      height: 11px;
+      background: #e11d48;
+      margin-left: 1px;
+      vertical-align: middle;
+      animation: caretBlink 0.75s infinite;
+    }
+
+    @keyframes caretBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .bunny-sticker {
+      position: absolute;
+      right: 8px;
+      bottom: 38px;
+      width: 24px;
+      height: 24px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .letter-ok-btn {
+      position: absolute;
+      left: 50%;
+      bottom: 9px;
+      transform: translateX(-50%);
+      background: #a855f7;
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      padding: 4px 18px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(168, 85, 247, 0.32);
+      transition: background 0.2s ease, transform 0.15s ease;
+      z-index: 3;
+    }
+
+    .letter-ok-btn:hover {
+      background: #9333ea;
+      transform: translateX(-50%) scale(1.04);
+    }
+
+    #floating-memories {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      overflow: hidden;
+    }
+
+    .memory-card {
+      position: absolute;
+      bottom: -120px;
+      width: 72px;
+      height: 92px;
+      background: #ffffff;
+      padding: 4px 4px 10px;
+      border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+      border: 1px solid #ffd1e0;
+      pointer-events: auto;
+      cursor: pointer;
+      animation: riseMemory linear forwards;
+      transition: transform 0.2s ease;
+    }
+
+    .memory-card:hover {
+      transform: scale(1.08);
+      z-index: 12;
+    }
+
+    .memory-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 5px;
+      display: block;
+    }
+
+    @keyframes riseMemory {
+      0% {
+        transform: translateY(0) rotate(-3deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      90% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-105vh) rotate(4deg);
+        opacity: 0;
+      }
+    }
+
+    #lightbox-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    #lightbox-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lightbox-box {
+      position: relative;
+      background: #ffffff;
+      padding: 10px 10px 18px;
+      border-radius: 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+      max-width: 78vw;
+      max-height: 75vh;
+      transform: scale(0.88);
+      transition: transform 0.25s ease;
+    }
+
+    #lightbox-modal.open .lightbox-box {
+      transform: scale(1);
+    }
+
+    .lightbox-box img {
+      max-width: 240px;
+      max-height: 58vh;
+      border-radius: 10px;
+      display: block;
+      object-fit: cover;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ff2e55;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="puzzle-screen">
+    <div class="puzzle-card">
+      <div class="puzzle-header">
+        <span class="heart">♥</span>
+        <span>Ghép Ảnh</span>
+        <span class="heart">♥</span>
+      </div>
+      <div class="puzzle-hint">Chạm 2 mảnh bất kỳ để đổi chỗ</div>
+      <div class="puzzle-grid-wrap" id="puzzle-grid-wrap">
+        <div class="puzzle-complete-photo" id="puzzle-complete-photo"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="garden-screen">
+    <canvas id="heart-tree-canvas"></canvas>
+
+    <div class="letter-card" id="letter-card">
+      <div class="letter-badge">♥ Thư Gửi Cho Em ♥</div>
+      <div class="letter-lines" id="letter-lines"></div>
+
+      <svg class="bunny-sticker" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="24" cy="16" rx="5" ry="13" transform="rotate(-10 24 16)" fill="#ffffff" stroke="#5b3a46" stroke-width="2.5"/>
+        <ellipse cx="40" cy="16" rx="5" ry="13" transform="rotate(10 40 16)" fill="#ffffff" stroke="#5b3a46" stroke-width="2.5"/>
+        <ellipse cx="24" cy="16" rx="2.2" ry="8" transform="rotate(-10 24 16)" fill="#ffb3c8"/>
+        <ellipse cx="40" cy="16" rx="2.2" ry="8" transform="rotate(10 40 16)" fill="#ffb3c8"/>
+        <circle cx="32" cy="38" r="15" fill="#ffffff" stroke="#5b3a46" stroke-width="2.5"/>
+        <circle cx="27" cy="36" r="2" fill="#5b3a46"/>
+        <circle cx="37" cy="36" r="2" fill="#5b3a46"/>
+        <ellipse cx="23" cy="40" rx="3" ry="1.8" fill="#ff9ebb"/>
+        <ellipse cx="41" cy="40" rx="3" ry="1.8" fill="#ff9ebb"/>
+        <path d="M29 41.5C30.2 43.2 33.8 43.2 35 41.5" stroke="#5b3a46" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+
+      <button class="letter-ok-btn" id="letter-ok-btn">Ok</button>
+    </div>
+
+    <div id="floating-memories"></div>
+  </div>
+
+  <div id="lightbox-modal">
+    <div class="lightbox-box">
+      <button class="lightbox-close" id="lightbox-close">✕</button>
+      <img id="lightbox-img" src="" alt="Ảnh kỷ niệm" />
+    </div>
+  </div>
+
+  <script>
+    const PUZZLE_IMAGE_URL = "boncute5.jpg";
+
+    const MEMORY_IMAGES = [
+      "bon1.jpg",
+      "bon2.jpg",
+      "boncute.jpg",
+      "boncute3.jpg",
+      "bon3.jpg"
+    ];
+
+    const LETTER_CONTENT = `Gửi bon,
+
+Chúc mừng sinh nhật tuổi 18 của bon! Sang tuổi mới, tớ chúc bon có một hành trình thật rực rỡ, nhiều niềm vui, nhiều điều tốt đẹp và bình an. Mong tuổi 18 sẽ là một chặng đường đáng nhớ và ngập tràn hạnh phúc của bon.
+
+Happy birthday bon 🌸✨`;
+
+    const puzzleScreen = document.getElementById("puzzle-screen");
+    const gridWrap = document.getElementById("puzzle-grid-wrap");
+    const completePhoto = document.getElementById("puzzle-complete-photo");
+
+    let board = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    let tileNodes = [];
+    let selectedPieceId = null;
+    let solved = false;
+    let finishTimer = null;
+
+    function buildPuzzleTiles() {
+      completePhoto.style.backgroundImage = `url("${PUZZLE_IMAGE_URL}")`;
+      completePhoto.classList.remove("show");
+      gridWrap.querySelectorAll(".puzzle-tile").forEach(n => n.remove());
+      tileNodes = [];
+      selectedPieceId = null;
+
+      for (let id = 0; id < 9; id++) {
+        const div = document.createElement("div");
+        div.className = "puzzle-tile";
+        div.style.backgroundImage = `url("${PUZZLE_IMAGE_URL}")`;
+        const col = id % 3;
+        const row = Math.floor(id / 3);
+        div.style.backgroundPosition = `${col * 50}% ${row * 50}%`;
+        div.addEventListener("click", () => onTileClick(id));
+        gridWrap.appendChild(div);
+        tileNodes[id] = div;
+      }
+      syncTilePositions();
+    }
+
+    function syncTilePositions() {
+      if (tileNodes.length < 9) return;
+      for (let pos = 0; pos < 9; pos++) {
+        const pieceId = board[pos];
+        const el = tileNodes[pieceId];
+        if (!el) continue;
+        const r = Math.floor(pos / 3);
+        const c = pos % 3;
+        el.style.left = `${c * 33.3333}%`;
+        el.style.top = `${r * 33.3333}%`;
+        el.classList.toggle("selected", pieceId === selectedPieceId);
+      }
+    }
+
+    function shuffleSwapBoard() {
+      board = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      for (let i = board.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [board[i], board[j]] = [board[j], board[i]];
+      }
+      if (board.every((v, idx) => v === idx)) {
+        [board[0], board[1]] = [board[1], board[0]];
+      }
+    }
+
+    function initSwapPuzzle() {
+      clearTimeout(finishTimer);
+      solved = false;
+      buildPuzzleTiles();
+      shuffleSwapBoard();
+      syncTilePositions();
+    }
+
+    function onTileClick(pieceId) {
+      if (solved) return;
+
+      if (selectedPieceId === null) {
+        selectedPieceId = pieceId;
+        syncTilePositions();
+        return;
+      }
+
+      if (selectedPieceId === pieceId) {
+        selectedPieceId = null;
+        syncTilePositions();
+        return;
+      }
+
+      const posA = board.indexOf(selectedPieceId);
+      const posB = board.indexOf(pieceId);
+      [board[posA], board[posB]] = [board[posB], board[posA]];
+      selectedPieceId = null;
+      syncTilePositions();
+
+      if (board.every((v, idx) => v === idx)) {
+        triggerPuzzleSolved();
+      }
+    }
+
+    function triggerPuzzleSolved() {
+      if (solved) return;
+      solved = true;
+      selectedPieceId = null;
+      board = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      syncTilePositions();
+      completePhoto.classList.add("show");
+
+      finishTimer = setTimeout(() => {
+        puzzleScreen.classList.add("fade-out");
+        launchGardenScene();
+      }, 650);
+    }
+
+    const canvas = document.getElementById("heart-tree-canvas");
+    const ctx = canvas.getContext("2d");
+
+    let animId = null;
+    let typeTimer = null;
+    let spawnTimer = null;
+
+    function fitCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", fitCanvas);
+    fitCanvas();
+
+    function drawHeartFlower(x, y, size, color, angle, alpha = 1) {
+      if (size <= 0.35 || alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = color;
+
+      ctx.beginPath();
+      const top = size * 0.32;
+      ctx.moveTo(0, top);
+      ctx.bezierCurveTo(0, -size * 0.08, -size * 0.52, -size * 0.08, -size * 0.52, top);
+      ctx.bezierCurveTo(-size * 0.52, size * 0.68, 0, size * 0.88, 0, size * 1.08);
+      ctx.bezierCurveTo(0, size * 0.88, size * 0.52, size * 0.68, size * 0.52, top);
+      ctx.bezierCurveTo(size * 0.52, -size * 0.08, 0, -size * 0.08, 0, top);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBranchStroke(p0, p1, p2, wStart, wEnd, progress) {
+      if (progress <= 0) return;
+      const segs = 24;
+      const limit = Math.max(2, Math.floor(segs * progress));
+      const left = [];
+      const right = [];
+
+      for (let i = 0; i <= limit; i++) {
+        const t = (i / segs) * progress;
+        const inv = 1 - t;
+        const x = inv * inv * p0.x + 2 * inv * t * p1.x + t * t * p2.x;
+        const y = inv * inv * p0.y + 2 * inv * t * p1.y + t * t * p2.y;
+
+        const dx = 2 * inv * (p1.x - p0.x) + 2 * t * (p2.x - p1.x);
+        const dy = 2 * inv * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+
+        const halfW = (wStart + (wEnd - wStart) * (i / segs)) * 0.5;
+        left.push({ x: x + nx * halfW, y: y + ny * halfW });
+        right.push({ x: x - nx * halfW, y: y - ny * halfW });
+      }
+
+      if (left.length < 2) return;
+      ctx.fillStyle = "#181012";
+      ctx.beginPath();
+      ctx.moveTo(left[0].x, left[0].y);
+      for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y);
+      for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawUpwardTree(cx, groundY, h, p) {
+      drawBranchStroke(
+        { x: cx, y: groundY + 1 },
+        { x: cx - 1, y: groundY - h * 0.48 },
+        { x: cx - 2, y: groundY - h * 0.96 },
+        14,
+        4.2,
+        Math.min(1, p / 0.45)
+      );
+
+      if (p > 0.28) {
+        const b1 = Math.min(1, (p - 0.28) / 0.42);
+        drawBranchStroke(
+          { x: cx - 1, y: groundY - h * 0.56 },
+          { x: cx - h * 0.14, y: groundY - h * 0.84 },
+          { x: cx - h * 0.22, y: groundY - h * 1.15 },
+          6.8,
+          1.5,
+          b1
+        );
+        drawBranchStroke(
+          { x: cx - 1, y: groundY - h * 0.60 },
+          { x: cx + h * 0.15, y: groundY - h * 0.86 },
+          { x: cx + h * 0.24, y: groundY - h * 1.16 },
+          6.8,
+          1.5,
+          b1
+        );
+      }
+
+      if (p > 0.52) {
+        const b2 = Math.min(1, (p - 0.52) / 0.48);
+        drawBranchStroke(
+          { x: cx - 2, y: groundY - h * 0.76 },
+          { x: cx - h * 0.08, y: groundY - h * 1.02 },
+          { x: cx - h * 0.11, y: groundY - h * 1.28 },
+          4.2,
+          1.0,
+          b2
+        );
+        drawBranchStroke(
+          { x: cx - 1, y: groundY - h * 0.78 },
+          { x: cx + h * 0.09, y: groundY - h * 1.04 },
+          { x: cx + h * 0.12, y: groundY - h * 1.28 },
+          4.2,
+          1.0,
+          b2
+        );
+      }
+    }
+
+    function launchGardenScene() {
+      stopGardenScene();
+      fitCanvas();
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const groundY = h * 0.89;
+      const treeX = w < 640 ? w * 0.68 : w * 0.72;
+      const treeH = Math.min(h * 0.28, 200);
+
+      const flowerColors = [
+        "#ff2a5f", "#ff4d7d", "#ff7597", "#ffa3bc",
+        "#ffc8d8", "#ff9e1c", "#ffbe55", "#e63946",
+        "#f72585", "#c77dff"
+      ];
+
+      const bloomOriginX = treeX;
+      const bloomOriginY = groundY - treeH * 1.18;
+      const heartScale = w < 640 ? 8.0 : 10.2;
+
+      const flowers = [];
+      const totalFlowers = 520;
+
+      for (let i = 0; i < totalFlowers; i++) {
+        const t = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random());
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(
+          13 * Math.cos(t) -
+          5 * Math.cos(2 * t) -
+          2 * Math.cos(3 * t) -
+          Math.cos(4 * t)
+        );
+
+        const fx = bloomOriginX + hx * heartScale * r;
+        const fy = bloomOriginY + hy * heartScale * r;
+        const dist = Math.hypot(fx - bloomOriginX, fy - bloomOriginY);
+
+        flowers.push({
+          x: fx,
+          y: fy,
+          dist,
+          maxSize: 5.5 + Math.random() * 8.0,
+          openP: 0,
+          openSpeed: 0.022 + Math.random() * 0.02,
+          color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
+          rot: (Math.random() - 0.5) * 1.0,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      flowers.sort((a, b) => a.dist - b.dist);
+
+      const fallingPetals = [];
+      let state = "seed";
+      let seedY = groundY - treeH * 0.9;
+      let treeP = 0;
+      let unlockedCount = 0;
+      let waveTime = 0;
+      let letterShown = false;
+
+      function renderFrame() {
+        waveTime += 0.03;
+        const curW = window.innerWidth;
+        const curH = window.innerHeight;
+        ctx.clearRect(0, 0, curW, curH);
+
+        ctx.strokeStyle = "#222222";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(curW * 0.14, groundY);
+        ctx.lineTo(curW * 0.94, groundY);
+        ctx.stroke();
+
+        if (state === "seed") {
+          drawHeartFlower(treeX, seedY, 10, "#e11d48", 0, 1);
+          seedY += 5.2;
+          if (seedY >= groundY - 10) {
+            state = "tree";
+          }
+        }
+
+        if (state !== "seed") {
+          if (state === "tree") {
+            treeP += 0.024;
+            if (treeP >= 1) {
+              treeP = 1;
+              state = "blooming";
+            }
+          }
+          drawUpwardTree(treeX, groundY, treeH, treeP);
+        }
+
+        if (state === "blooming" || state === "done") {
+          if (unlockedCount < flowers.length) {
+            unlockedCount = Math.min(flowers.length, unlockedCount + 6);
+          } else if (!letterShown) {
+            const fullyBloomed = flowers.every(f => f.openP >= 0.92);
+            if (fullyBloomed) {
+              letterShown = true;
+              state = "done";
+              showLetterTyping();
+              startFloatingMemories();
+            }
+          }
+
+          for (let i = 0; i < unlockedCount; i++) {
+            const fl = flowers[i];
+            if (fl.openP < 1) {
+              fl.openP = Math.min(1, fl.openP + fl.openSpeed);
+            }
+            const eased = 1 - Math.pow(1 - fl.openP, 3);
+            const size = fl.maxSize * eased;
+            const sway = Math.sin(waveTime + fl.phase) * 0.05;
+            drawHeartFlower(
+              fl.x,
+              fl.y,
+              size,
+              fl.color,
+              fl.rot + sway,
+              Math.min(1, fl.openP * 1.35)
+            );
+          }
+
+          if (Math.random() < 0.06 && fallingPetals.length < 16) {
+            const src = flowers[Math.floor(Math.random() * flowers.length)];
+            fallingPetals.push({
+              x: src.x,
+              y: src.y,
+              vx: -0.4 - Math.random() * 0.8,
+              vy: 1.0 + Math.random() * 1.1,
+              size: 5.5 + Math.random() * 3.5,
+              color: src.color,
+              rot: src.rot
+            });
+          }
+
+          for (let i = fallingPetals.length - 1; i >= 0; i--) {
+            const pt = fallingPetals[i];
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+            pt.rot += 0.025;
+            drawHeartFlower(pt.x, pt.y, pt.size, pt.color, pt.rot, 0.9);
+            if (pt.y >= groundY - 3) {
+              fallingPetals.splice(i, 1);
+            }
+          }
+        }
+
+        animId = requestAnimationFrame(renderFrame);
+      }
+
+      animId = requestAnimationFrame(renderFrame);
+    }
+
+    const letterCard = document.getElementById("letter-card");
+    const letterLines = document.getElementById("letter-lines");
+    const floatingMemories = document.getElementById("floating-memories");
+
+    function showLetterTyping() {
+      letterCard.classList.add("visible");
+      letterLines.innerHTML = "";
+      let idx = 0;
+
+      function tick() {
+        if (idx < LETTER_CONTENT.length) {
+          letterLines.innerHTML =
+            LETTER_CONTENT.slice(0, idx + 1) + '<span class="typing-caret"></span>';
+          letterLines.scrollTop = letterLines.scrollHeight;
+          idx++;
+          typeTimer = setTimeout(tick, 34);
+        } else {
+          letterLines.innerHTML = LETTER_CONTENT;
+        }
+      }
+      tick();
+    }
+
+    function startFloatingMemories() {
+      floatingMemories.innerHTML = "";
+      const targetCount = MEMORY_IMAGES.length;
+      let photoCursor = 0;
+
+      function createCard(forceLeftPercent = null) {
+        if (floatingMemories.children.length >= targetCount) return;
+
+        const src = MEMORY_IMAGES[photoCursor % MEMORY_IMAGES.length];
+        photoCursor++;
+
+        const card = document.createElement("div");
+        card.className = "memory-card";
+        const leftPct =
+          forceLeftPercent !== null
+            ? forceLeftPercent
+            : 44 + Math.random() * 44;
+        card.style.left = `${leftPct}%`;
+        card.style.animationDuration = `${14 + Math.random() * 4}s`;
+
+        const img = document.createElement("img");
+        img.src = src;
+        card.appendChild(img);
+
+        card.addEventListener("click", () => openLightbox(src));
+        floatingMemories.appendChild(card);
+
+        setTimeout(() => card.remove(), 18500);
+      }
+
+      for (let i = 0; i < targetCount; i++) {
+        setTimeout(() => {
+          const laneLeft = 45 + i * 9;
+          createCard(laneLeft);
+        }, i * 900);
+      }
+
+      spawnTimer = setInterval(() => createCard(null), 2400);
+    }
+
+    function stopGardenScene() {
+      if (animId) cancelAnimationFrame(animId);
+      if (typeTimer) clearTimeout(typeTimer);
+      if (spawnTimer) clearInterval(spawnTimer);
+      letterCard.classList.remove("visible");
+      letterLines.innerHTML = "";
+      floatingMemories.innerHTML = "";
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    const lightboxModal = document.getElementById("lightbox-modal");
+    const lightboxImg = document.getElementById("lightbox-img");
+    const lightboxClose = document.getElementById("lightbox-close");
+    const letterOkBtn = document.getElementById("letter-ok-btn");
+
+    function openLightbox(src) {
+      lightboxImg.src = src;
+      lightboxModal.classList.add("open");
+    }
+
+    function closeLightbox() {
+      lightboxModal.classList.remove("open");
+    }
+
+    lightboxClose.addEventListener("click", closeLightbox);
+    lightboxModal.addEventListener("click", (e) => {
+      if (e.target === lightboxModal) closeLightbox();
+    });
+
+    letterOkBtn.addEventListener("click", () => {
+      closeLightbox();
+      stopGardenScene();
+      puzzleScreen.classList.remove("fade-out");
+      initSwapPuzzle();
+    });
+
+    initSwapPuzzle();
+  </script>
+</body>
+</html>
